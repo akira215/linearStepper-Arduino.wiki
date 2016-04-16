@@ -140,32 +140,43 @@ Same as above. This member is used only for debugging purpose, with macro DEBUG 
 
 # Macros
 ##### #define MAX_INSTANCES
-Shall be <=255 as the counter is define as uint8_t
-`#define DEBUG` 
-Used to debug timing using unsigned long getDeltaTime();
-`#define MAX_POS`         
+It define the maximum number of instance. The value shall be <=255 as the counter is define as an `uint8_t`. The class has been written to optimize memory management, it is useless to decrease this value, as the memory will be allocated only for created instances. The real issue is the timing. Each time an instance is created, it will receive the interrupt trigger. If the concerned motor should not move, the function will return immediately, but increasing the number of instance will increase the calls to the dedicated ISR function, reducing the available time for the main loop. Take a look at §Timings.
+
+##### #define DEBUG
+This macro is used to debug timing using `unsigned long getDeltaTime();` set it to 1 will allow you to call this function. Take a look at §Timings.
+
+##### #define MAX_POS       
+This macro is given for convenience. To throw the device to the fore stopper switch regardless the max position, simply write `motor.gotoPosition(MAX_POS);`
 
 # Advanced settings
-You can customize the library to drive other servo. It has been written for AX Dynamixel model, but shoul work with MX TTL series, except a few commands (PID control of MX series vs Compliance for AX series).
-For convenience, all the adress register & protocol command have been put in a separate file `DynamixelArduinoConfig.h`. To tweak it with your servo, simply edit it, but take care of the value you enter : invalid address could drive to unpredictable results.
+To do.
 
-# Example : DynamixelMonitor
+# Example : linearStepperCalibration
 
-`DynamixelMonitor.ino` is provided with the library to illustrate how to use. To drive servo, open Serial Monitor in Arduino IDE and send command (upper part of the window):
-  - `ID2` change PC operation to servo ID 2 for example
-  - `ping` will ping servo (ID previously entered, by default PC will operate servo ID 1)
-  - `action` will drive the reg command of the servo (see dynamixel doc)
-  - `reboot` will reboot servo (ID previously entered, by default PC will operate servo ID 1)
-  - `model` will return the servo model
-  - `firmware` will return the servo firmware
-  - `setID3` will set the servo ID (the one operated by the PC) to ID 3
-  - `led1` will turn on the led ("led0" to turn off)
-  - `move100` will move the servo to an angle of 100 (see dynamixel doc). It will also print the present position of servo during the movement.
-  - `speed300` will set the speed to 300 (see dynamixel doc). Note that in DynamixelArduino lib provide a dxl::setGoalPositionAtSpeed(ID, position, speed) method
-  - `torque20` will set up the servo torque to 20 (see dynamixel doc)
-  - `voltage` will return the voltage of the servo (to be divided by 10 to get it in Volt)
-  - `temperature` will return the temperature of the servo (in celsius)
-  - `regmove100` will load an reg action. It has been provide to illustrate how to use advanced use of the lib (type 'action' to trigger the reg action)
+`linearStepperCalibration.ino` is provided with the library to illustrate how to use, and to determine the mechanical ratio step per mm of your device.
+The hardware requirements are :
+* A stepper driver should be connected to the Arduino board (A4988 or similar). The main requirement is that the driver send a step only in rising edge of the step pin. Arduino step pin should be put in the stepPinX macro.
+* Each side of the linear device, limit switches should be provided. Limit switches should be grounded on one side, and the normally close (NC) pin should be connected to the Arduino board. Fore an Aft pin should be put in the ForeStopperPinX & AftStopperPinX macro.
+* You can decide where is the Fore and where is the Aft position. Keep in mind that Aft is always 0 position for the library, fore position could be set using void setMaxPosition(const uint16_t maxPosition) method. If the device run on the Fore side when executing a gotoPosition(0), simply inverse the two wire of the same phase at the driver output (i.e. for the A4988, change the connection of the motor, OUT1A <-> OUT1B and OUT2A <-> OUT2B pins )
+* This example run with two motors. If you want to try with only one, just comment out the lines containing motorY.
 
-All the command send in the serial monitor should be follow by a hit on the enter key. Please not that there is no space between command and arguments
-The result of the command (including catching error) is return in the serial monitor.
+The software process is as following :
+* Open a serial monitor with a communication speed of 115 200 bps.
+* Accurately measure the travel distance of the linear device. It is not equal to the distance between limit switches, because the device has its own width. Put the value in mm in the setMaxPosition(const uint16_t maxPosition).
+* Place any value in the bool setRatioStepPerMm(const float stepPerMm) function. A value of 1.0f is a good start (too high value could lead to go over langage types limits)
+* Put a small speed (in mm/s) in void setSpeed(const uint8_t speed). This speed will be wrong at the get-go, as the ratio step / mm is wrong. The motor could block while emitting noise with a too great value. If the value is too small, the motor will move with a lots of vibrations.
+
+Once theses few steps done, you can upload the code in your Arduino board and follow the instruction on the screen (actually it doesn't require any user input).
+
+The process for motorX will be:
+* The motor will run to the aft position, until it trigger the limit switch
+* After a short while, it will run to the fore position, stopped by the other limit switch.
+* As you inform the library of the distance between the aft and the fore position, we will be able to compute the right ratio step / mm. It will be displayed on the serial monitor. Note that this ratio depends only on the mechanical link (pulley diameter or thread pitch), and the microstepping setup. You can make several tries at different speed to check if there is no missed steps. Once done, this ratio could be directly used in your futures program, as long as you didn't change mechanical ratio and microstepping setup (for microstepping setup, you can recompute ratio on the fly).
+* As we have now a correct ratio, speed is automatically corrected, and a timer is set up to measure the ellapsed time of the travel. Theoretical & measured time is displayed to check if everything is fine.
+* For demonstration purpose, the motor will then shift to the middle position, displaying its theoretical and measured position.
+* It will then shift 100mm to the aft.
+* Finally it will go back to middle position, using a small acceleration rate (see limitations for acceleration rate.)
+
+MotorY is only for demonstration purpose :
+* It will start to move will a big acceleration rate.
+* If it doesn't reach his limit stopper, it will brake with the same acceleration rate, displaying its position every
