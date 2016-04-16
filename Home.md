@@ -49,14 +49,19 @@ As an alternative, if you don't want to move the motor without any initializatio
 * Take also care that `motor.setAutoCorrect(false);` will disable the auto correction of the fore stopper when the device reach it. Note that when the aft limit switch is triggered, the position is **always** reset to 0. 
 
 # Timings
-At first, simply construct a dxl object 
-`dxl dxlCom(&port);`
-The only argument of the constructor is a pointer of the port to be used to communicate.
-Take care thatin case of hardSerialDuplexSerial, instances are already constructed in `HardSerialDuplexSerial.cpp` (hdSerialx). Dir pin should be setup (using `hdSerialx.setDirPin(xx)`) **before** calling the begin method.
-Then you will have to initiate the communication by 
-`dxlCom.begin(57600);`
-The argument is the baudrate of communication with the servo(s). Please check that the servo have been set up with the same baudrate.
-Once this two steps done, all the method of the class could be called.
+To drive stepper motors, timings are very important. This library has been developped using 16Mhz Arduino board. If you use such board and if you are not a confirmed developper, you can stop reading this paragraph.
+##### For confirmed developper only
+
+# Pin change interrupt
+Limit switches are managed using pin change interrupt. If you are not using any other pin change interrupt routine (or other library which are using it like SoftwareSerial lib) and if you are not a confirmed developper, you can stop reading this paragraph.
+##### For confirmed developper only
+As we don't know which pins are used, all the vectors have been redirected to the same IRQ function, using `ISR(PCINT1_vect, ISR_ALIASOF(PCINT0_vect));`. This could lead to overloaded vectors, which is illegal for µC. If you plan to use pin change interrupt in your code or another library, please carefully consider on which pin you place your limit switches and redirect only the required PCINT vector (in linearStepper.cpp). SoftSerial lib use the same way, you may have to tweak it if you want to run both library in the same program.
+
+As an example, you can plan to use PCINT1 port for the linear stopper lib. You can find in the AVR datasheet that PCINT1 -> PCINT8-15. You can also determine, using the Mega2560 pinout diagram that PCINT8 = pin 6, PCINT9 = pin 15, PCINT10 = pin 14,... Your limit switch should be connected to one of this pin.
+
+In the `linearStepper.cpp` file, just change `ISR(PCINT0_vect)` to `ISR(PCINT1_vect)`, and comment the three lines containing the aliases `ISR(PCINT2_vect, ISR_ALIASOF(PCINT0_vect));` should be `\\ ISR(PCINT2_vect, ISR_ALIASOF(PCINT0_vect));`.
+That way, you only need one PCINT vector to run the library, you can drive 4 motors (2 limits switches per motor).
+Take care that SoftwareSerial lib use the same process. If you plan to use the both library in the same program, you will also have to tweak `SoftwareSerial.cpp` file (a UART need only the Rx pin, Tx doesn not handle interrupt).
 
 # Public Methods
 ##### linearStepper(const uint8_t stepPin, const uint8_t dirPin, const uint8_t foreLSPin, const uint8_t aftLSPin);
