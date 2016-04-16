@@ -64,7 +64,7 @@ Without any acceleration and with no load, my motors could be driven up to 680µ
 You could have to tweak it for two reasons : your board is not a 16MHz board, and/or you plan to use timer2 for another operation. If you want to tweak it because you want your motor to go faster, please consider that even if you drive your motor with half step, you have to wait 4 interrupts call before triggering one step to the driver.
 
 To give this frequency, we have to compute the correct value in the timer register. Take a look at datasheet and web tutorial if you have to tweak it. **Caution** After many unfortunate tries, I finally note that the Atmel datasheet is wrong : CTC mode for timer2 is TCCR2B = 100, not 10 ! (i.e. WGM22 only should be set for CTC operations mode, WGM21 in TCCR2A register should be clear). 
-For convenience, I also put a raw spreadsheet in the repository `/extras/timers.ods`, you can open it with libreoffice software. You can find different tries and log of acceleration of my motor. Sorry for the as it state of this spreadsheet.
+For convenience, I also put a raw spreadsheet in the repository `/extras/timers.ods`, you can open it with libreoffice software. You can find different tries and log of acceleration of my motor. Sorry for the "as it" state of this spreadsheet.
 
 # Pin change interrupt
 Limit switches are managed using pin change interrupt. If you are not using any other pin change interrupt routine (or other library which are using it like SoftwareSerial lib) and if you are not a confirmed developper, you can stop reading this paragraph.
