@@ -40,14 +40,14 @@ Just as all Arduino library, you should put all the file of the repository in yo
 
 
 # Getting started
-At first, simply construct a dxl object 
-`dxl dxlCom(&port);`
-The only argument of the constructor is a pointer of the port to be used to communicate.
-Take care thatin case of hardSerialDuplexSerial, instances are already constructed in `HardSerialDuplexSerial.cpp` (hdSerialx). Dir pin should be setup (using `hdSerialx.setDirPin(xx)`) **before** calling the begin method.
-Then you will have to initiate the communication by 
-`dxlCom.begin(57600);`
-The argument is the baudrate of communication with the servo(s). Please check that the servo have been set up with the same baudrate.
-Once this two steps done, all the method of the class could be called.
+At first, simply construct a linearStepper object `linearStepper motor(stepPin, dirPin, ForeStopperPin, AftStopperPin);`
+The 4 arguments of the constructor are the Arduino pins connected to the stepper driver and the limit switches.
+Take care that is you create too many motors, your main loop code will slow down dramatically.
+I you already know your mechanical ratio (because you already run the calibration example on the same mechanical device), set the ratio by calling `motor.setRatioStepPerMm(5.83376646f);`. Then you have to give the maximum reachable position for the device by calling `motor.setMaxPosition(1000);`. Note that the min position is always 0, the max position is the position of the device when it trigger the fore limit switch. maxPosition is not equal to the distance between the aft & fore limit switch, as the device has its own width. Choose a point on the travelling device, and measure the distance of the two position, when the device trigger the aft stopper, and when it trigger the fore stopper.
+Then you will have to set up a speed using `motor.setSpeed(180);`. Take care that too high speed will block the motor (it emit a strange noise if it happen), and two low speed lead to lots of noise and vibration. As an alternative you can consider using microsteps.
+At this stage, the library don't know the actual position of the device. To inialize the device position, you will have to throw the device to trigger a limit switch. To avoid a stop at an unknown position, you should use either `motor.gotoPosition(MAX_POS);` or `motor.gotoPosition(0);`. This two particular cases will make the motor move indefinitely until it reach a stopper. Once a stopper is triggered, the library knows the position of the device, you can call all the method of the class.
+As an alternative, if you don't want to move the motor without any initialization, and if you are sure of the position of the device, you can call `motor.setPosition(521); `. Take care that if the device was moved before the library initialization, the position will be wrong until a limit switch is triggered. 
+Take also care that `motor.setAutoCorrect(false);` will disable the auto correction of the fore stopper when the device reach it. Note that when the aft limit switch is triggered, the position is **always** reset to 0. 
 
 # Timings
 At first, simply construct a dxl object 
