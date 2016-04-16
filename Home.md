@@ -60,28 +60,46 @@ The argument is the baudrate of communication with the servo(s). Please check th
 Once this two steps done, all the method of the class could be called.
 
 # Public Methods
-*`linearStepper(const uint8_t stepPin, const uint8_t dirPin, const uint8_t foreLSPin, const uint8_t aftLSPin);`
+##### linearStepper(const uint8_t stepPin, const uint8_t dirPin, const uint8_t foreLSPin, const uint8_t aftLSPin);
+Constructor : you simply have to provide the 4 Arduino pins, as described in getting started. Take a look at the hardware paragraph before choosing your pins.
+The constructor is written so that if you try to create an instance as the `MAX_INSTANCES` is already reach, the instance will not be created. Decreasing `MAX_INSTANCES` is not required, as the memory of unused instance will not be allocated.
 
-*`~linearStepper();`
+##### ~linearStepper();
+Destructor : you never have to call it. It remove the object of the interrupt routines and free the memory.
 
-*`static uint8_t getNumOfInstances()`
-This fuction return the number of motor already created. Could be compare to `MAX_INSTANCES` macro before creating a new one. If there is too much instance, the new instance will not be created (no compiler warning or error, the error will occure during execution phase).
-*`void setAutoCorrect(bool enable = true);`
-Should be disable only for calibration purpose
-### void setMaxPosition(const uint16_t maxPosition); 
-maxPosition in mm, min is always 0
-### void setPosition(const uint16_t position);
-If you know the current position of the motor
-### bool setRatioStepPerMm(const float stepPerMm);
-step per mm return false only if stepPerMm = 0
-### void setSpeed(const uint8_t speed);             
-speed in mm/s
-### void setAccelerationDistance(const uint8_t distOfAccel);
-Distance of acceleration in mm
-### void gotoPosition(const uint16_t position);
-absolute position (mm)
-### void move(const int16_t offset);
-Offset (mm) is relative to actual position (fore = positive, aft = negative)
+##### static uint8_t getNumOfInstances()
+This fuction return the number of motor already created. Could be compare to `MAX_INSTANCES` macro before creating a new one. If there is too much instances, the new instance will not be created (no compiler warning or error, the error will occure during execution phase).
+
+##### void setAutoCorrect(bool enable = true);
+When enable, each time the device trigger the fore limit switch, its current position will be set to the value set up in `setMaxPosition(const uint16_t maxPosition)`. Should be disable only for calibration purpose. This function only affect the fore limit switch. In any case, when the device will reach the aft limit switch, its position will be reset to 0.
+
+##### void setMaxPosition(const uint16_t maxPosition); 
+Use this fuction to set up the fore position of the linear device. Take care that the fore position is not equal to the distance between the limit switch, as the device has its own width. Is auto correct is enable, each time the device reach the fore limit switch, its position will be set to this value. maxPosition is in mm, min position is always 0. Due to code optimization, small integer are used during interrupt routine. Its possible that the position set by a call to this method does not perfectly match to the value given (depending on ratio step / mm). You could check the position that has been taken in account by calling `uint16_t getMaxPosition();`.
+`maxPosition` should be provided in mm.
+
+##### void setPosition(const uint16_t position);
+This function will not move the motor. It just tell the library the actual position of the device, so it can be initialized. It useful when starting the device, if you know the correct position (take care that if the device was moved during shutdown, the position will be altered). The same remark as for `setMaxPosition(const uint16_t maxPosition);` and the rounding to small integer apply to this function. `position` should be provided in mm.
+
+##### bool setRatioStepPerMm(const float stepPerMm);
+This function is used to initialize the mechanical ratio step per mm of the device. If you don't know it, read & run the calibration example. This ratio never change if the mechanical parts are not changed. If you plan to change microstepping rate during execution phase, consider to recompute this ratio (for half step, the ratio should be multiply by 2, 4 for 4th steps,....).
+return false only if `stepPerMm` = 0.`stepPerMm` should be provided in step per mm.
+
+##### void setSpeed(const uint8_t speed);  
+This function will not move the motor. It is used to set up the speed of the motor. Take care that if the mechanical ratio is wrong, the value of the speed is wrong. A call to `setRatioStepPerMm(const float stepPerMm);` automaically recompute the speed. That's why the speed could vary when setting up the ratio. Note that you can change the speed even during a move. The same remark as for `setMaxPosition(const uint16_t maxPosition);` and the rounding to small integer apply to this function. `speed ` should be provide in mm/s.
+
+##### void setAccelerationDistance(const uint8_t distOfAccel);
+This function is used to set up the acceleration rate. To avoid heavy square root calculcation, acceleration has been simplified and is not constant. Instead of providing an acceleration in mm/s², a linear distance of acceleration in mm should be provided. Note that the acceleration, once setup will be apply for running AND for stopping the motor. There is two cases for stopping the motor without smooth braking once acceleration is set up : when the motor reach a limit switch, or a call of `stop(false);`. 
+Position are computing regarding the acceleration (i.e. the motor will always stop to the correct position). This imply that if you plan to travel to short distance with high acceleration distance, the motor will never reach the speed set in : it will start to accelerate and then start to break at the middle distance of the travel. To cancel acceleration and run the device directly (default comportment), call `setAccelerationDistance(0);`
+The same remark as for `setMaxPosition(const uint16_t maxPosition);` and the rounding to small integer apply to this function.
+
+##### void gotoPosition(const uint16_t position);
+This function will make the motor move. The device will go to `position`, the absolute position in mm of the device, assuming that 0 is the aft position. If acceleration is set, it will be taken in account for the movement to be done(i.e. the device will always stop to the correct position).
+There is two particular cases : if you want to go to one end, you have to call `gotoPosition(MAX_POS);` or `gotoPosition(0);`. The device will be drive without any braking phase until it reach the limit switch. If you want to go smoothly to the aft stopper, you have to write `gotoPosition(1);` & `gotoPosition(0);` after an acceleration rate has been set up. The 1mm movement will occur during acceleration phase, it will be done at a small speed.
+The same remark as for `setMaxPosition(const uint16_t maxPosition);` and the rounding to small integer apply to this function.
+
+##### void move(const int16_t offset);
+This function is given for convenience. As `gotoPosition(const uint16_t position);` is absolute, `move(const int16_t offset);` is used to shift from the current position. `offset` (mm) is relative to actual position (fore = positive, aft = negative).
+
 ### void stop(bool smooth = false);
 ### bool isMoving() const;
 ### uint16_t  getPosition() const;
