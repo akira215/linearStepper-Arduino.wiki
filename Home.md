@@ -100,29 +100,46 @@ The same remark as for `setMaxPosition(const uint16_t maxPosition);` and the rou
 ##### void move(const int16_t offset);
 This function is given for convenience. As `gotoPosition(const uint16_t position);` is absolute, `move(const int16_t offset);` is used to shift from the current position. `offset` (mm) is relative to actual position (fore = positive, aft = negative).
 
-### void stop(bool smooth = false);
-### bool isMoving() const;
-### uint16_t  getPosition() const;
-### uint16_t  getMaxPosition() const;
-Check after a `setMaxPosition()` call
-### int32_t   getCurrentStep() const;
-Only for information, it is not required
-### uint8_t   getSpeed() const;
-speed in mm/s : actual speed setting, it is NOT the present speed i.e. : it will return a speed even if the motor is stopped
-### uint8_t   getAccelerationDistance() const;
-### static inline void handle_PCINT_isr() __attribute__((__always_inline__));
-Global static ISR routine. Public only for interrupt access handler.Shall not be called directly
-### static inline void handle_Timer_isr() __attribute__((__always_inline__));
-Global static ISR routine. Public only for interrupt access handler.Shall not be called directly
-### unsigned long getDeltaTime();
-DEBUG == 1 Debugging function. deltaTime is time ellapsed between two steps
-### static volatile unsigned long currentTime;
-DEBUG == 1
-### static volatile unsigned long previousTime;
-DEBUG == 1
+##### void stop(bool smooth = false);
+This function is used to stop the motor immediately, even if the target position has not been reached. The only argument `smooth`, false per default concern the breaking phase. If it is set to `true`, the motor will slow down before stopping, using the acceleration distance set up by `setAccelerationDistance()`. If acceleration is not set up, the motor will stop immediately, even if `smooth = true`. Be aware that at great speed, stopping the motor brutally could lead to missing steps. After that, the position of the device will be unaccurate.
+
+##### bool isMoving() const;
+This function return `true` is the motor is moving otherwise `false`. As all the methods of the libs are non blocking, you have to consider `while(motor.isMoving);` to wait until motor stop. As the operations are all interrupt driven, during the while, the other motor created from the lib will start to move if they have to.
+
+##### uint16_t  getPosition() const;
+This function return the current position in mm. You can call it during a move to chek the evolution of the position of the device.
+
+##### uint16_t  getMaxPosition() const;
+This function return the max position in mm (i.e. the fore position). It is usefull to check after a `setMaxPosition()` call, due to the round issue described in `setMaxPosition()` paragraph.
+
+##### int32_t   getCurrentStep() const;
+This function is given for convenience and debugging purpose. Using this lib, you don't have to care about steps once the mechanical calibration is done. Position are always calculated from the steps. The comportment of the steps follow the same rules as the position (autocorrect,...)
+
+##### uint8_t   getSpeed() const;
+This function return the current speed setup in mm/s. It is NOT the present speed i.e. it will return a speed even if the motor is stopped. It is usefull to check after a `setSpeed()` call, due to the round issue described in `setMaxPosition()` paragraph.
+
+##### uint8_t   getAccelerationDistance() const;
+Same as above for the acceleration.
+
+##### static inline void handle_PCINT_isr() __attribute__((__always_inline__));
+This is the global static ISR routine. Public only for interrupt access handler.
+You shall never call this function directly
+
+##### static inline void handle_Timer_isr() __attribute__((__always_inline__));
+This is the global static ISR routine. Public only for interrupt access handler.
+You shall never call this function directly
+
+##### unsigned long getDeltaTime();
+This function could be used only if macro DEBUG == 1. It could be used for debugging timing purpose (see §Timings). The return value deltaTime is time ellapsed between two steps.
+
+##### static volatile unsigned long currentTime;
+Same as above. This member is used only for debugging purpose, with macro DEBUG == 1.
+
+##### static volatile unsigned long previousTime;
+Same as above. This member is used only for debugging purpose, with macro DEBUG == 1.
 
 # Macros
-`#define MAX_INSTANCES` 
+##### #define MAX_INSTANCES
 Shall be <=255 as the counter is define as uint8_t
 `#define DEBUG` 
 Used to debug timing using unsigned long getDeltaTime();
