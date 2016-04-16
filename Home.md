@@ -60,14 +60,13 @@ The argument is the baudrate of communication with the servo(s). Please check th
 Once this two steps done, all the method of the class could be called.
 
 # Public Methods
-### linearStepper(const uint8_t stepPin, const uint8_t dirPin,
-                const uint8_t foreLSPin, const uint8_t aftLSPin);
+*`linearStepper(const uint8_t stepPin, const uint8_t dirPin, const uint8_t foreLSPin, const uint8_t aftLSPin);`
 
-### ~linearStepper();
+*`~linearStepper();`
 
-### static uint8_t getNumOfInstances()
-This fuction return the number of motor already created. Could be compare to `MAX_INSTANCES` macro.
-### void setAutoCorrect(bool enable = true);
+*`static uint8_t getNumOfInstances()`
+This fuction return the number of motor already created. Could be compare to `MAX_INSTANCES` macro before creating a new one. If there is too much instance, the new instance will not be created (no compiler warning or error, the error will occure during execution phase).
+*`void setAutoCorrect(bool enable = true);`
 Should be disable only for calibration purpose
 ### void setMaxPosition(const uint16_t maxPosition); 
 maxPosition in mm, min is always 0
