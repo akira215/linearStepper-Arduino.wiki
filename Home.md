@@ -54,7 +54,12 @@ To drive stepper motors, timings are very important. This library has been devel
 The main process of this library occur during timer interrupt. To correctly drive the motor, timer2 (an 8-bit timer) was choosen because:
 * It is not commonly used by other library, it should be available (as far as I know, just tone lib use it)
 * It has the best interrupt priority. The main goal was to have a better priority than USART, which have a one byte buffer, so are less timing dependant. The other timer with great priority are timer0, used by all the Arduino delay functions, and timer1, used by several libs.
-As we may want to drive several motors at different speed, we cannot just put an interrupt frequency, using either CTC mode, PWM mode, or timer overflow with preloaded values.
+
+As we may want to drive several motors at different speed, we cannot just put an interrupt frequency, using either CTC mode, PWM mode, or timer overflow with preloaded values. The process is to trigger a high frequency interrupt and to hook each motor on that pulse.
+A too high frequency required lots of ressources (main loop will slow down), and low frequency could limit the "speed resolution" for each motor (it also limit the max speed of a motor). After a lots of tries, the balanced value of 100µs delay betwteen two ISR call was determined.
+Without any acceleration and with no load, my motors could be driven up to 680µs per step (without microstepping), after what they stall.
+You could have to tweak it for two reasons : your board is not a 16MHz board, and/or you plan to use timer2 for another operation. If you want to tweak it because you want your motor to go faster, please consider that even if you drive your motor with half step, you have to wait 4 interrupts call before triggering one step to the driver.
+To give this frequency, we have to compute the correct value in the timer register. Take a look at datasheet and web tutorial if you have to tweak it. **Caution** After many unfortunate tries, I finally note that the Atmel datasheet is wrong : CTC mode for timer2 is TCCR2B = 100, not 10 ! (i.e. WGM22 only should be set for CTC operations mode, WGM21 in TCCR2A register should be clear). For convenience, I also put a raw spreadsheet in the repository `/extras/timers.ods`. You can find different tries and log of acceleration of my motor. Sorry for the as it state of this spreadsheet.
 
 # Pin change interrupt
 Limit switches are managed using pin change interrupt. If you are not using any other pin change interrupt routine (or other library which are using it like SoftwareSerial lib) and if you are not a confirmed developper, you can stop reading this paragraph.
