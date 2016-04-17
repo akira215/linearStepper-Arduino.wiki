@@ -101,7 +101,8 @@ The process for motorX will be:
 * The motor will run to the aft position, until it trigger the limit switch
 * After a short while, it will run to the fore position, stopped by the other limit switch.
 * As you inform the library of the distance between the aft and the fore position, we will be able to compute the right ratio step / mm. It will be displayed on the serial monitor. Note that this ratio depends only on the mechanical link (pulley diameter or thread pitch), and the microstepping setup. You can make several tries at different speed to check if there is no missed steps. Once done, this ratio could be directly used in your futures program, as long as you didn't change mechanical ratio and microstepping setup (for microstepping setup, you can recompute ratio on the fly).
-* As we have now a correct ratio, speed is automatically corrected, and a timer is set up to measure the ellapsed time of the travel. Theoretical & measured time is displayed to check if everything is fine.
+* As we have now a correct ratio, speed is automatically corrected, but position is not well known because the setAutoCorrect() method is called after the stopper has been triggered. We could do a setPosition(maxPosition), but for demonstration purpose, we will go back to the aft and check that speed is correct.
+* The motor will go back to the aft (0 position). A timer is set up to measure the ellapsed time of the travel. Theoretical & measured time is displayed to check if everything is fine.
 * For demonstration purpose, the motor will then shift to the middle position, displaying its theoretical and measured position.
 * It will then shift 100mm to the aft.
 * Finally it will go back to middle position, using a small acceleration rate (see limitations for acceleration rate.)
