@@ -53,7 +53,7 @@ To drive stepper motors, timings are very important. This library has been devel
 ##### For confirmed developper only
 The main process of this library occur during timer interrupt. To correctly drive the motor, timer2 (an 8-bit timer) was choosen because:
 * It is not commonly used by other library, it should be available (as far as I know, just tone lib use it)
-* It has the best interrupt priority. The main goal was to have a better priority than USART, which have a one byte buffer, so are less timing dependant. The others timers with great priority are timer0, used by all the Arduino delay functions, and timer1, used by several libs.
+* It has the best interrupt priority. The main goal was to have a better priority than USARTs, which have a one byte buffer, so are less timing dependant. The others timers with great priority are timer0, used by all the Arduino delay functions, and timer1, used by several libs.
 
 As we may want to drive several motors at different speed, we cannot just put an interrupt frequency, using either CTC mode, PWM mode, or timer overflow with preloaded values. The process is to trigger a high frequency interrupt and to hook each motor on that pulse.
 
