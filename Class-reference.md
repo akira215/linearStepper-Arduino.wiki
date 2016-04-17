@@ -44,6 +44,12 @@ This function is used to stop the motor immediately, even if the target position
 
 ##### bool isMoving() const;
 This function return `true` is the motor is moving otherwise `false`. As all the methods of the libs are non blocking, you have to consider `while(motor.isMoving);` to wait until motor stop. As the operations are all interrupt driven, during the while, the other motor created from the lib will start to move if they have to.
+ 
+##### bool isForeLStriggered()  const;
+Return true if the Fore limit switch is triggered, otherwise false. This method is useful during initialization process
+
+##### bool isAftLStriggered()   const;
+Return true if the Aft limit switch is triggered, otherwise false. This method is useful during initialization process
 
 ##### uint16_t  getPosition() const;
 This function return the current position in mm. You can call it during a move to chek the evolution of the position of the device.
